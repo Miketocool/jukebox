@@ -70,6 +70,10 @@ var player, ready = false, songs = [], current = -1, apiKey = '';
 try { apiKey = localStorage.getItem('ytkey') || ''; } catch (e) {}
 function $(id) { return document.getElementById(id); }
 function say(t) { $('lcd').textContent = t; }
+// No console on the iPad, so show errors on screen
+window.onerror = function (msg, url, ln) { say(msg + ' (line ' + ln + ')'); };
+// iOS won't start sound until the video itself has been tapped once
+var needsTap = /iPad|iPhone|iPod/.test(navigator.userAgent);
 function decode(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
 
 // Official examples create the player with a video, so wait until there is one
@@ -87,7 +91,10 @@ function startPlayer() {
         ready = true;
         if (pending >= 0) { var i = pending; pending = -1; play(i); } else loaded = true;
       },
-      onStateChange: function (e) { if (e.data === 0 && !busy) advance(); },
+      onStateChange: function (e) {
+        if (e.data === 1 && needsTap) { needsTap = false; say('Playing'); }
+        if (e.data === 0 && !busy) advance();
+      },
       onError: function (e) { if (busy) return; say('Skipping a song YouTube won’t play (error ' + e.data + ')'); var bad = current; setTimeout(function () { if (current === bad) play(bad + 1); }, 1500); }
     }
   });
@@ -110,12 +117,17 @@ function play(i) {
   var song = queue[i];
   if (!song.id) { say('Finding song…'); resolve(song, function () { play(queue.indexOf(song)); }); return; }
   current = i; loaded = true; busy = false; startedAt = Date.now(); var mine = ++job;
-  setTimeout(function () {
-    var state = player.getPlayerState();
-    if (mine === job && state !== 1 && state !== 3) say('Stuck? Tap the video once');
-  }, 6000);
-  player.loadVideoById(queue[i].id);
-  say('Track ' + (i + 1) + ' of ' + queue.length);
+  if (needsTap) {
+    player.cueVideoById(song.id);
+    say('Tap the video to start');
+  } else {
+    setTimeout(function () {
+      var state = player.getPlayerState();
+      if (mine === job && state !== 1 && state !== 3) say('Stuck? Tap the video once');
+    }, 6000);
+    player.loadVideoById(song.id);
+    say('Track ' + (i + 1) + ' of ' + queue.length);
+  }
   show(queue[i]); resetLyrics(); drawQueue(); save();
   if (queue[i + 1] && !queue[i + 1].id) resolve(queue[i + 1], drawQueue);
 }
@@ -472,8 +484,12 @@ if (back) {
 function signIn() {
   var id = window.prompt('Paste your OAuth client ID', clientId);
   if (!id) return;
-  try { localStorage.setItem('ytclient', id.trim()); } catch (e) {}
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token&client_id=' + encodeURIComponent(id.trim()) +
+  // Strip spaces, quotes and invisible characters picked up when pasting
+  id = id.replace(/[^A-Za-z0-9._-]/g, '');
+  if (!/\.apps\.googleusercontent\.com$/.test(id)) { say('That isn’t a client ID. It ends in .apps.googleusercontent.com'); return; }
+  clientId = id;
+  try { localStorage.setItem('ytclient', id); } catch (e) {}
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token&client_id=' + encodeURIComponent(id) +
     '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname) +
     '&scope=' + encodeURIComponent('https://www.googleapis.com/auth/youtube.force-ssl');
 }
