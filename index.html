@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Helvetica Neue",sans
 #app{height:100%}
 #left,#panel{width:50%;min-height:0;min-width:0;-webkit-flex-direction:column;flex-direction:column}
 #left{color:#fff;text-align:center;-webkit-justify-content:center;justify-content:center;background:-webkit-repeating-linear-gradient(45deg,#2c2e33,#36393f 1px,#282a2f 3px);border-right:1px solid #000;text-shadow:0 -1px 0 #000}
-#frame{position:relative;width:100%;padding-top:56.25%;background:#000;box-shadow:0 8px 20px #000;-webkit-flex-shrink:0;flex-shrink:0}
+#frame{position:relative;width:100%;height:28.125vw;background:#000;box-shadow:0 8px 20px #000;-webkit-flex-shrink:0;flex-shrink:0}
 #frame iframe,#player{position:absolute;top:0;left:0;width:100%;height:100%}
 #song,#artist,#lcd,#next_up,.row b,.row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #song{font-size:26px;font-weight:bold;margin:28px 20px 0}#artist{font-size:17px;color:#bbc;margin:4px 20px}
@@ -47,7 +47,7 @@ input{-webkit-appearance:none;-webkit-flex:1;flex:1;min-width:0;height:44px;marg
 #lyrics p.on{color:#fff;font-size:26px}
 #sheet{position:fixed;right:0;bottom:0;width:50%;padding:12px;background:rgba(20,25,35,.92);z-index:5;color:#fff;text-align:center}
 #sheet button{display:block;width:100%;height:50px;margin-top:10px;font-size:18px}
-@media (orientation:portrait){#app{-webkit-flex-direction:column;flex-direction:column}#left,#panel{width:100%}#panel{-webkit-flex:1;flex:1}#frame{width:512px;padding-top:288px;margin:0 auto}#song{margin-top:10px;font-size:21px}#lcd{margin:2px}#transport{padding:2px}#transport button{height:52px}#transport #play{width:64px;height:64px;border-radius:32px}#sheet{width:100%}}
+@media (orientation:portrait){#app{-webkit-flex-direction:column;flex-direction:column}#left,#panel{width:100%}#panel{-webkit-flex:1;flex:1}#frame{width:512px;height:288px;margin:0 auto}#song{margin-top:10px;font-size:21px}#lcd{margin:2px}#transport{padding:2px}#transport button{height:52px}#transport #play{width:64px;height:64px;border-radius:32px}#sheet{width:100%}}
 </style>
 </head>
 <body>
@@ -76,7 +76,10 @@ window.onYouTubeIframeAPIReady = function () {
   player = new YT.Player('player', {
     playerVars: { playsinline: 1, rel: 0 },
     events: {
-      onReady: function () { ready = true; },
+      onReady: function () {
+        ready = true;
+        if (queue[current] && queue[current].id) { loaded = true; player.cueVideoById(queue[current].id); }
+      },
       onStateChange: function (e) { if (e.data === 0 && !busy) advance(); },
       onError: function (e) { if (busy) return; say('Skipping a song YouTube won’t play (error ' + e.data + ')'); var bad = current; setTimeout(function () { if (current === bad) play(bad + 1); }, 1500); }
     }
@@ -349,7 +352,7 @@ function search(query, done) {
   x.onload = function () {
     var d = [];
     try { d = JSON.parse(x.responseText); } catch (e) {}
-    done(x.status === 200 ? d : []);
+    done(x.status === 200 && Array.isArray(d) ? d : []);
   };
   x.onerror = x.ontimeout = function () { done([]); };
   x.send();
