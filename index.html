@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jukebox">
+<title>Jukebox</title>
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Helvetica Neue",Helvetica,sans-serif;background:#000;color:#222}
+#app{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;height:100%}
+header{padding:24px 14px 10px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;border-bottom:1px solid #444;box-shadow:0 3px 8px rgba(0,0,0,.5);z-index:2;background:-webkit-repeating-linear-gradient(left,rgba(255,255,255,.12),rgba(0,0,0,.06) 2px,rgba(255,255,255,.12) 4px),-webkit-linear-gradient(top,#eee,#999)}
+button{font:bold 17px "Helvetica Neue";color:#333;height:44px;min-width:62px;margin:0 4px;border:1px solid #555;border-radius:9px;background:-webkit-linear-gradient(top,#fff,#d4d4d4 49%,#b9b9b9 50%,#d0d0d0);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(0,0,0,.5);text-shadow:0 1px 0 #fff}
+button:active{background:#999;box-shadow:inset 0 3px 7px rgba(0,0,0,.6)}
+#lcd{-webkit-flex:1;flex:1;min-width:0;margin:0 10px;padding:8px 12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px;border:1px solid #666;background:-webkit-linear-gradient(top,#dfe8c8,#b9c69a);box-shadow:inset 0 3px 8px rgba(0,0,0,.45);font-weight:bold}
+main{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;min-height:0}
+#left{width:55%;padding:18px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:-webkit-radial-gradient(center,#6b4429,#2c1a0e)}
+#frame{position:relative;padding-top:56.25%;border:12px solid #c9a44c;border-style:ridge;border-radius:6px;background:#000;box-shadow:0 10px 25px rgba(0,0,0,.7)}
+#frame iframe,#player{position:absolute;top:0;left:0;width:100%;height:100%}
+#help{color:#f3e3c3;font-size:14px;line-height:1.4;margin-top:20px;text-shadow:0 -1px 0 #000}
+#right{width:45%;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#f4eedc;box-shadow:-4px 0 10px rgba(0,0,0,.5);z-index:1}
+form{display:-webkit-flex;display:flex;padding:10px;margin:0;background:-webkit-linear-gradient(top,#c8d0da,#94a1b3)}
+input{-webkit-appearance:none;-webkit-flex:1;flex:1;min-width:0;height:44px;padding:0 16px;font-size:17px;border-radius:22px;border:1px solid #666;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+#list{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:8px 10px;border-bottom:1px solid #cfc5a8;box-shadow:0 1px 0 #fff;font-size:15px;font-weight:bold}
+.row img{width:64px;height:48px;margin-right:10px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.row div{-webkit-flex:1;flex:1;min-width:0}
+.row small{display:block;color:#776;font-weight:normal}
+.row.on{color:#fff;background:-webkit-linear-gradient(top,#5b9df0,#1d62cc)}
+.row.on small{color:#def}
+@media (orientation:portrait){main{-webkit-flex-direction:column;flex-direction:column}#left,#right{width:100%}#right{-webkit-flex:1;flex:1;min-height:0}#help{display:none}}
+/* iOS 6 */
+header{padding:22px 8px 7px;background:-webkit-linear-gradient(top,#b4c0d0,#889bb3 50%,#8094ae 51%,#6d84a2);border-bottom:1px solid #2d3642;box-shadow:inset 0 1px 0 #cdd5df,0 1px 4px rgba(0,0,0,.5)}
+button{height:32px;min-width:54px;font-size:13px;color:#fff;border:1px solid #3c4d68;border-radius:5px;text-shadow:0 -1px 0 rgba(0,0,0,.5);background:-webkit-linear-gradient(top,#8ea4c1,#5877a2 50%,#4a6c9b 51%,#4a6b99);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 0 rgba(255,255,255,.3)}
+button:active{background:#34517a}
+#lcd{color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.5);background:none;border:0;box-shadow:none;font-size:18px}
+#left{background:-webkit-repeating-linear-gradient(left,rgba(255,255,255,.025),rgba(255,255,255,.025) 1px,transparent 1px,transparent 3px),-webkit-repeating-linear-gradient(top,#35373c,#2b2d31 2px,#323439 3px)}
+#frame{border:1px solid #000;border-radius:4px;box-shadow:0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.6)}
+#help{color:#ccd;text-shadow:0 -1px 0 #000}
+#right{background:#fff}
+form{background:-webkit-linear-gradient(top,#dde1e6,#b5bec9);border-bottom:1px solid #8b929c}
+input{height:32px;font-size:14px}
+.row{background:#fff;color:#000;border-bottom:1px solid #e0e0e0;box-shadow:none;font-size:16px}
+.row img{border:0;box-shadow:none}
+.row small{color:#808080}
+.row.on{background:-webkit-linear-gradient(top,#058cf5,#015de6);color:#fff}
+.row.on small{color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<button id="prev" aria-label="Previous">&#9664;&#9664;</button>
+<button id="play" aria-label="Play or pause">&#9654;&#10073;&#10073;</button>
+<button id="next" aria-label="Next">&#9654;&#9654;</button>
+<div id="lcd">Search for a song</div>
+<button id="lib">Library</button>
+<button id="fm">Last.fm</button>
+<button id="key">Key</button>
+</header>
+<main>
+<section id="left">
+<div id="frame"><div id="player"></div></div>
+<div id="help">Tap Key and paste your YouTube Data API key, then search. If a song doesn’t start, tap the play button on the video itself.</div>
+</section>
+<section id="right">
+<form id="form"><input id="q" type="search" placeholder="Songs or artists"><button type="submit">Search</button></form>
+<div id="list"></div>
+</section>
+</main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
+<script>
+var player, ready = false, songs = [], current = -1, apiKey = '';
+try { apiKey = localStorage.getItem('ytkey') || ''; } catch (e) {}
+function $(id) { return document.getElementById(id); }
+function say(t) { $('lcd').textContent = t; }
+function decode(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
+
+window.onYouTubeIframeAPIReady = function () {
+  player = new YT.Player('player', {
+    playerVars: { playsinline: 1, rel: 0 },
+    events: {
+      onReady: function () { ready = true; },
+      onStateChange: function (e) { if (e.data === 0) play(current + 1); },
+      onError: function (e) { say('YouTube couldn’t play this (error ' + e.data + '). Try another song.'); }
+    }
+  });
+};
+
+function play(i) {
+  if (i < 0 || i >= songs.length) return;
+  if (!ready) { say('Player isn’t ready. Wait a moment, then tap again.'); return; }
+  current = i;
+  player.loadVideoById(songs[i].id);
+  say(songs[i].title);
+  var rows = $('list').children;
+  for (var n = 0; n < rows.length; n++) rows[n].className = n === i ? 'row on' : 'row';
+}
+
+function addRow(song, i) {
+  var row = document.createElement('div'), img = document.createElement('img'),
+      text = document.createElement('div'), by = document.createElement('small');
+  row.className = 'row';
+  img.src = song.img; img.alt = '';
+  text.textContent = song.title;
+  by.textContent = song.by;
+  text.appendChild(by); row.appendChild(img); row.appendChild(text);
+  row.onclick = function () { play(i); };
+  $('list').appendChild(row);
+}
+
+$('form').onsubmit = function (e) {
+  e.preventDefault();
+  var q = $('q').value.trim();
+  if (!apiKey) { say('Tap Key first and paste your API key'); return; }
+  if (!q) return;
+  $('q').blur(); say('Searching…');
+  var x = new XMLHttpRequest();
+  x.open('GET', 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=25&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(apiKey));
+  x.onload = function () {
+    var data = {};
+    try { data = JSON.parse(x.responseText); } catch (err) {}
+    if (x.status !== 200) { say((data.error && data.error.message) || 'Search failed (' + x.status + ')'); return; }
+    songs = data.items.map(function (v) {
+      return { id: v.id.videoId, title: decode(v.snippet.title), by: decode(v.snippet.channelTitle), img: v.snippet.thumbnails['default'].url };
+    });
+    current = -1; $('list').innerHTML = '';
+    songs.forEach(addRow);
+    say(songs.length ? 'Tap a song' : 'No songs found. Try other words.');
+  };
+  x.onerror = function () { say('No connection. Check Wi-Fi and try again.'); };
+  x.send();
+};
+
+$('prev').onclick = function () { play(current - 1); };
+$('next').onclick = function () { play(current + 1); };
+$('play').onclick = function () {
+  if (!ready || current < 0) return;
+  if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo();
+};
+$('key').onclick = function () {
+  var k = window.prompt('Paste your YouTube Data API key', apiKey);
+  if (k === null) return;
+  apiKey = k.trim();
+  try { localStorage.setItem('ytkey', apiKey); } catch (e) {}
+  say('Key saved');
+};
+
+var token = '', clientId = '';
+try {
+  clientId = localStorage.getItem('ytclient') || '';
+  if (+localStorage.getItem('ytexp') > Date.now()) token = localStorage.getItem('yttoken') || '';
+} catch (e) {}
+var back = /access_token=([^&]+)/.exec(location.hash);
+if (back) {
+  token = decodeURIComponent(back[1]);
+  try {
+    localStorage.setItem('yttoken', token);
+    localStorage.setItem('ytexp', Date.now() + 3500000);
+  } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+  say('Signed in. Tap Library.');
+}
+
+function signIn() {
+  var id = window.prompt('Paste your OAuth client ID', clientId);
+  if (!id) return;
+  try { localStorage.setItem('ytclient', id.trim()); } catch (e) {}
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token&client_id=' + encodeURIComponent(id.trim()) +
+    '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname) +
+    '&scope=' + encodeURIComponent('https://www.googleapis.com/auth/youtube.readonly');
+}
+
+function get(path, done, items, page) {
+  var x = new XMLHttpRequest();
+  items = items || [];
+  x.open('GET', 'https://www.googleapis.com/youtube/v3/' + path + '&maxResults=50' + (page ? '&pageToken=' + page : ''));
+  x.setRequestHeader('Authorization', 'Bearer ' + token);
+  x.onload = function () {
+    if (x.status === 401) { token = ''; say('Sign-in expired. Tap Library again.'); return; }
+    if (x.status !== 200) { say('Library didn’t load (' + x.status + ')'); return; }
+    var data = JSON.parse(x.responseText);
+    items = items.concat(data.items);
+    if (data.nextPageToken) get(path, done, items, data.nextPageToken); else done(items);
+  };
+  x.onerror = function () { say('No connection. Check Wi-Fi and try again.'); };
+  x.send();
+}
+
+function openList(id, name) {
+  say('Loading…');
+  get('playlistItems?part=snippet&playlistId=' + id, function (items) {
+    songs = items.filter(function (v) { return v.snippet.thumbnails['default']; }).map(function (v) {
+      return { id: v.snippet.resourceId.videoId, title: v.snippet.title, by: v.snippet.videoOwnerChannelTitle || '', img: v.snippet.thumbnails['default'].url };
+    });
+    current = -1; $('list').innerHTML = '';
+    songs.forEach(addRow);
+    say(name);
+  });
+}
+
+function addFolder(id, name) {
+  var row = document.createElement('div');
+  row.className = 'row';
+  row.style.minHeight = '56px';
+  row.textContent = name;
+  row.onclick = function () { openList(id, name); };
+  $('list').appendChild(row);
+}
+
+$('lib').onclick = function () {
+  if (!token) { signIn(); return; }
+  say('Loading…');
+  get('playlists?part=snippet&mine=true', function (items) {
+    songs = []; current = -1; $('list').innerHTML = '';
+    addFolder('LL', 'Liked videos');
+    items.forEach(function (p) { addFolder(p.id, p.snippet.title); });
+    say('Your library');
+  });
+};
+
+var fmKey = '', fmSecret = '', fmSession = '', track = null;
+try {
+  fmKey = localStorage.getItem('fmkey') || '';
+  fmSecret = localStorage.getItem('fmsecret') || '';
+  fmSession = localStorage.getItem('fmsession') || '';
+} catch (e) {}
+
+function fmCall(params, done) {
+  params.api_key = fmKey;
+  var sig = '', body = [];
+  Object.keys(params).sort().forEach(function (k) {
+    sig += k + params[k];
+    body.push(k + '=' + encodeURIComponent(params[k]));
+  });
+  body.push('api_sig=' + md5(sig + fmSecret), 'format=json');
+  var x = new XMLHttpRequest();
+  x.open('POST', 'https://ws.audioscrobbler.com/2.0/');
+  x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  x.onload = function () {
+    var d = {};
+    try { d = JSON.parse(x.responseText); } catch (e) {}
+    if (d.error || x.status !== 200) say('Last.fm: ' + (d.message || x.status));
+    else if (done) done(d);
+  };
+  x.onerror = function () { say('Couldn’t reach Last.fm'); };
+  x.send(body.join('&'));
+}
+
+var fmToken = /[?&]token=([^&#]+)/.exec(location.search);
+if (fmToken && fmKey) {
+  history.replaceState(null, '', location.pathname);
+  fmCall({ method: 'auth.getSession', token: fmToken[1] }, function (d) {
+    fmSession = d.session.key;
+    try { localStorage.setItem('fmsession', fmSession); } catch (e) {}
+    say('Scrobbling as ' + d.session.name);
+  });
+}
+
+$('fm').onclick = function () {
+  var k = window.prompt('Last.fm API key', fmKey);
+  if (!k) return;
+  var sec = window.prompt('Last.fm shared secret', fmSecret);
+  if (!sec) return;
+  fmKey = k.trim(); fmSecret = sec.trim();
+  try { localStorage.setItem('fmkey', fmKey); localStorage.setItem('fmsecret', fmSecret); } catch (e) {}
+  location.href = 'https://www.last.fm/api/auth/?api_key=' + encodeURIComponent(fmKey) + '&cb=' + encodeURIComponent(location.origin + location.pathname);
+};
+
+// Work out artist and song name from a YouTube title
+function names(song) {
+  var topic = / - Topic$/.test(song.by);
+  var artist = song.by.replace(/ - Topic$|VEVO$/, '');
+  var title = song.title;
+  if (!topic) {
+    title = title.replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er)[^\)\]]*[\)\]]/ig, '');
+    var m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(title);
+    if (m) { artist = m[1]; title = m[2]; }
+  }
+  return { artist: artist, track: title };
+}
+
+// Scrobble after half the song or 4 minutes of listening
+setInterval(function () {
+  if (!fmSession || !ready || current < 0 || player.getPlayerState() !== 1) return;
+  var song = songs[current], length = player.getDuration(), n = names(song);
+  if (!length) return;
+  if (!track || track.id !== song.id || (track.sent && player.getCurrentTime() < 2)) {
+    track = { id: song.id, start: Math.floor(Date.now() / 1000), heard: 0, sent: false };
+    fmCall({ method: 'track.updateNowPlaying', artist: n.artist, track: n.track, sk: fmSession });
+  }
+  track.heard++;
+  if (!track.sent && length > 30 && track.heard >= Math.min(length / 2, 240)) {
+    track.sent = true;
+    fmCall({ method: 'track.scrobble', artist: n.artist, track: n.track, timestamp: track.start, sk: fmSession }, function () { say('Scrobbled: ' + n.track); });
+  }
+}, 1000);
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
